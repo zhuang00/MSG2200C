@@ -79,8 +79,13 @@ jobs:
 
       - name: Compile tools and toolchain
         run: |
-          make tools/compile -j$(nproc) || make tools/compile -j1 V=s
-          make toolchain/compile -j$(nproc) || make toolchain/compile -j1 V=s
+          if [ "${{ steps.cache-toolchain.outputs.cache-hit }}" = "true" ]; then
+            mkdir -p tmp && touch tmp/.build
+            touch staging_dir/host/.prepared staging_dir/host/stamp/.* staging_dir/toolchain-*/info.mk staging_dir/toolchain-*/stamp/.* 2>/dev/null || true
+          else
+            make tools/compile -j$(nproc) || make tools/compile -j1 V=s
+            make toolchain/compile -j$(nproc) || make toolchain/compile -j1 V=s
+          fi
 
       - name: Save tools and toolchain cache
         if: steps.cache-toolchain.outputs.cache-hit != 'true'
