@@ -75,6 +75,8 @@ jobs:
           # CONFIG_PACKAGE_python3-ctypes is not set
           EOF
           make defconfig
+          sed -i -E 's/^(CONFIG_PACKAGE_python3[^=]*)=.*/# \1 is not set/' .config
+          make defconfig
           echo "=== python3 config check ==="
           grep -i "CONFIG_PACKAGE_python3" .config || true
 
@@ -84,8 +86,10 @@ jobs:
       - name: Compile tools and toolchain
         run: |
           if [ "${{ steps.cache-toolchain.outputs.cache-hit }}" = "true" ]; then
-            mkdir -p tmp && touch tmp/.build
-            touch staging_dir/host/.prepared staging_dir/host/stamp/.* staging_dir/toolchain-*/info.mk staging_dir/toolchain-*/stamp/.* 2>/dev/null || true
+            mkdir -p tmp staging_dir/target-arm_cortex-a7_musl_eabi/stamp && touch tmp/.build
+            touch staging_dir/target-arm_cortex-a7_musl_eabi/.prepared staging_dir/host/.prepared staging_dir/host/stamp/.* staging_dir/toolchain-*/info.mk 2>/dev/null || true
+            sleep 1
+            touch staging_dir/toolchain-*/stamp/.* 2>/dev/null || true
           else
             make tools/compile -j$(nproc) || make tools/compile -j1 V=s
             make toolchain/compile -j$(nproc) || make toolchain/compile -j1 V=s
@@ -103,6 +107,9 @@ jobs:
 
       - name: Compile firmware
         run: |
+          if grep -q '^CONFIG_PACKAGE_python3.*=[ym]' .config; then
+            make package/libs/libffi/compile -j$(nproc) || true
+          fi
           if ! make -j$(nproc); then
             echo "=== Retrying xpon-agent with V=s for diagnostics ==="
             make package/utils/airoha/xpon-agent/compile V=s || true

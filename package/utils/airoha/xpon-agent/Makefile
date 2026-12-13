@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: GPL-2.0-only
 
 include $(TOPDIR)/rules.mk
+include $(INCLUDE_DIR)/kernel.mk
 
 PKG_NAME:=xpon-agent
 PKG_VERSION:=1.0.0
