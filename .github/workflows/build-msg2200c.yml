@@ -70,9 +70,13 @@ jobs:
           CONFIG_PACKAGE_kmod-usb3=y
           CONFIG_PACKAGE_libffi=y
           # CONFIG_PACKAGE_python3 is not set
+          # CONFIG_PACKAGE_python3-base is not set
+          # CONFIG_PACKAGE_python3-light is not set
           # CONFIG_PACKAGE_python3-ctypes is not set
           EOF
           make defconfig
+          echo "=== python3 config check ==="
+          grep -i "CONFIG_PACKAGE_python3" .config || true
 
       - name: Download sources
         run: make download -j8
@@ -99,7 +103,11 @@ jobs:
 
       - name: Compile firmware
         run: |
-          make -j$(nproc) || make -j1 V=s
+          if ! make -j$(nproc); then
+            echo "=== Retrying xpon-agent with V=s for diagnostics ==="
+            make package/utils/airoha/xpon-agent/compile V=s || true
+            make -j1 V=s
+          fi
 
       - name: Save downloads and ccache
         if: always()
