@@ -1,24 +1,10 @@
-name: Create GitHub release
-
-permissions:
-  contents: write
-
+# Disabled upstream OpenWrt CI workflow
+name: Disabled (github-release)
 on:
-  push:
-    tags:
-      - "v*"
   workflow_dispatch:
-
 jobs:
-  release:
+  noop:
+    if: false
     runs-on: ubuntu-latest
-
     steps:
-      - name: Checkout
-        uses: actions/checkout@v6
-
-      - name: Release
-        uses: softprops/action-gh-release@v3
-        with:
-          draft: true
-          prerelease: true
+      - run: echo "disabled"

@@ -1,12 +1,10 @@
-name: Build PR Profile
-
+# Disabled upstream OpenWrt CI workflow
+name: Disabled (build-pr-profile)
 on:
-  pull_request:
-    types: [opened, edited, synchronize]
-
-permissions:
-  pull-requests: write
-
+  workflow_dispatch:
 jobs:
-  build-pr-profile:
-    uses: openwrt/actions-shared-workflows/.github/workflows/build-pr-profile.yml@main
+  noop:
+    if: false
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "disabled"
