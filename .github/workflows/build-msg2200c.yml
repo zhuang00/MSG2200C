@@ -35,13 +35,25 @@ jobs:
           ./scripts/feeds update -a
           ./scripts/feeds install -a
 
-      - name: Cache downloads
-        uses: actions/cache@v4
+      - name: Restore downloads and ccache
+        uses: actions/cache/restore@v4
         with:
-          path: dl
-          key: ${{ runner.os }}-openwrt-dl-${{ hashFiles('target/linux/airoha/**') }}
+          path: |
+            dl
+            .ccache
+          key: ${{ runner.os }}-openwrt-dl-ccache-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
-            ${{ runner.os }}-openwrt-dl-
+            ${{ runner.os }}-openwrt-dl-ccache-
+
+      - name: Restore tools and toolchain cache
+        id: cache-toolchain
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            staging_dir/host
+            staging_dir/hostpkg
+            staging_dir/toolchain-*
+          key: ${{ runner.os }}-openwrt-toolchain-${{ hashFiles('tools/**', 'toolchain/**') }}
 
       - name: Generate .config for Raisecom MSG2200C-UP-4E
         run: |
@@ -50,6 +62,7 @@ jobs:
           CONFIG_TARGET_airoha_en7523=y
           CONFIG_TARGET_airoha_en7523_DEVICE_raisecom_msg2200c-up-4e=y
           CONFIG_TARGET_ROOTFS_INITRAMFS=y
+          CONFIG_CCACHE=y
           CONFIG_PACKAGE_luci=y
           CONFIG_PACKAGE_luci-app-xpon=y
           CONFIG_PACKAGE_xpon-agent=y
@@ -64,9 +77,33 @@ jobs:
       - name: Download sources
         run: make download -j8
 
+      - name: Compile tools and toolchain
+        run: |
+          make tools/compile -j$(nproc) || make tools/compile -j1 V=s
+          make toolchain/compile -j$(nproc) || make toolchain/compile -j1 V=s
+
+      - name: Save tools and toolchain cache
+        if: steps.cache-toolchain.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            staging_dir/host
+            staging_dir/hostpkg
+            staging_dir/toolchain-*
+          key: ${{ runner.os }}-openwrt-toolchain-${{ hashFiles('tools/**', 'toolchain/**') }}
+
       - name: Compile firmware
         run: |
           make -j$(nproc) || make -j1 V=s
+
+      - name: Save downloads and ccache
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            dl
+            .ccache
+          key: ${{ runner.os }}-openwrt-dl-ccache-${{ github.run_id }}-${{ github.run_attempt }}
 
       - name: Upload firmware artifacts
         uses: actions/upload-artifact@v4
