@@ -1,0 +1,266 @@
+// SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
+/dts-v1/;
+
+#include <dt-bindings/leds/common.h>
+#include <dt-bindings/gpio/gpio.h>
+#include <dt-bindings/input/input.h>
+#include "en7523.dtsi"
+
+/ {
+	model = "Raisecom MSG2200C-UP-4E";
+	compatible = "raisecom,msg2200c-up-4e", "airoha,en7523";
+
+	chosen {
+		bootargs = "console=ttyS0,115200 earlycon";
+		stdout-path = "serial0:115200n8";
+		linux,usable-memory-range = <0x80200000 0x1fe00000>;
+	};
+
+	aliases {
+		serial0 = &uart1;
+		led-boot = &led_power;
+		led-failsafe = &led_los;
+		led-upgrade = &led_los;
+		led-running = &led_power;
+	};
+
+	keys {
+		compatible = "gpio-keys-polled";
+		poll-interval = <100>;
+
+		reset {
+			label = "reset";
+			linux,code = <KEY_RESTART>;
+			gpios = <&pinctrl 0 GPIO_ACTIVE_LOW>;
+			debounce-interval = <60>;
+		};
+	};
+
+	leds {
+		compatible = "gpio-leds";
+
+		led_power: led-power {
+			color = <LED_COLOR_ID_GREEN>;
+			function = LED_FUNCTION_POWER;
+			gpios = <&pinctrl 11 GPIO_ACTIVE_LOW>;
+		};
+
+		led_internet: led-internet {
+			color = <LED_COLOR_ID_GREEN>;
+			function = LED_FUNCTION_WAN_ONLINE;
+			gpios = <&pinctrl 2 GPIO_ACTIVE_LOW>;
+		};
+
+		led_pon: led-pon {
+			color = <LED_COLOR_ID_GREEN>;
+			function = LED_FUNCTION_STATUS;
+			function-enumerator = <10>;
+			gpios = <&pinctrl 10 GPIO_ACTIVE_LOW>;
+		};
+
+		led_los: led-los {
+			color = <LED_COLOR_ID_RED>;
+			function = LED_FUNCTION_ALARM;
+			gpios = <&pinctrl 3 GPIO_ACTIVE_HIGH>;
+		};
+
+		led_usb: led-usb {
+			color = <LED_COLOR_ID_GREEN>;
+			function = LED_FUNCTION_USB;
+			gpios = <&pinctrl 4 GPIO_ACTIVE_HIGH>;
+		};
+	};
+};
+
+/*
+ * Keep all stock NAND partitions read-only for initial initramfs RAM-boot
+ * testing and safe dumping of calibration / identity regions.
+ */
+&spi0 {
+	flash@0 {
+		reg = <0>;
+		compatible = "spi-nand";
+		spi-max-frequency = <50000000>;
+		spi-tx-bus-width = <1>;
+		spi-rx-bus-width = <2>;
+
+		partitions {
+			compatible = "fixed-partitions";
+			#address-cells = <1>;
+			#size-cells = <1>;
+
+			partition@0 {
+				label = "bootloader";
+				reg = <0x00000000 0x00080000>;
+				read-only;
+			};
+
+			partition@80000 {
+				label = "romfile";
+				reg = <0x00080000 0x00040000>;
+				read-only;
+			};
+
+			partition@c0000 {
+				label = "tclinux";
+				reg = <0x000c0000 0x03000000>;
+				read-only;
+			};
+
+			partition@30c0000 {
+				label = "tclinux_slave";
+				reg = <0x030c0000 0x03000000>;
+				read-only;
+			};
+
+			partition@60c0000 {
+				label = "osgi";
+				reg = <0x060c0000 0x02800000>;
+				read-only;
+			};
+
+			partition@88c0000 {
+				label = "opt0";
+				reg = <0x088c0000 0x00100000>;
+				read-only;
+			};
+
+			partition@89c0000 {
+				label = "opt1";
+				reg = <0x089c0000 0x00100000>;
+				read-only;
+			};
+
+			partition@8ac0000 {
+				label = "config";
+				reg = <0x08ac0000 0x01000000>;
+				read-only;
+			};
+
+			partition@9ac0000 {
+				label = "app";
+				reg = <0x09ac0000 0x04000000>;
+				read-only;
+			};
+
+			partition@dac0000 {
+				label = "bak";
+				reg = <0x0dac0000 0x00300000>;
+				read-only;
+			};
+
+			partition@ddc0000 {
+				label = "reservearea";
+				reg = <0x0ddc0000 0x00240000>;
+				read-only;
+			};
+		};
+	};
+};
+
+&usb0 {
+	status = "okay";
+};
+
+&eth {
+	status = "okay";
+};
+
+&i2c0 {
+	status = "okay";
+
+	en7571: lddla@70 {
+		compatible = "airoha,en7571";
+		reg = <0x70>;
+
+		#optical-frontend-cells = <0>;
+	};
+};
+
+&xpon_phy {
+	status = "okay";
+};
+
+&xpon {
+	status = "okay";
+
+	optical-frontends = <&en7571>;
+	optical-frontend-names = "pon";
+
+	leds = <&led_pon>, <&led_los>;
+	led-names = "pon", "los";
+};
+
+&gdm2 {
+	status = "okay";
+	phy-mode = "internal";
+
+	/delete-property/ pcs-handle;
+
+	airoha,xpon-managed;
+	openwrt,netdev-name = "pon0";
+};
+
+&gdm1 {
+	status = "okay";
+};
+
+&switch {
+	status = "okay";
+};
+
+&gsw_port1 {
+	label = "lan4";
+	status = "okay";
+};
+
+&gsw_port2 {
+	label = "lan3";
+	status = "okay";
+};
+
+&gsw_port3 {
+	label = "lan2";
+	status = "okay";
+};
+
+&gsw_port4 {
+	label = "lan1";
+	status = "okay";
+};
+
+&gsw_phy1 {
+	status = "okay";
+};
+
+&gsw_phy2 {
+	status = "okay";
+};
+
+&gsw_phy3 {
+	status = "okay";
+};
+
+&gsw_phy4 {
+	status = "okay";
+};
+
+&gsw_phy1_led0 {
+	status = "okay";
+	color = <LED_COLOR_ID_GREEN>;
+};
+
+&gsw_phy2_led0 {
+	status = "okay";
+	color = <LED_COLOR_ID_GREEN>;
+};
+
+&gsw_phy3_led0 {
+	status = "okay";
+	color = <LED_COLOR_ID_GREEN>;
+};
+
+&gsw_phy4_led0 {
+	status = "okay";
+	color = <LED_COLOR_ID_GREEN>;
+};

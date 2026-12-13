@@ -1,0 +1,65 @@
+name: Build MSG2200C-UP-4E OpenWrt
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android /usr/share/swift
+          df -h
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ack antlr3 asciidoc autoconf automake autopoint \
+            binutils bison build-essential bzip2 ccache cmake cpio curl \
+            device-tree-compiler fastjar flex gawk gettext git gperf haveged \
+            help2man intltool libc6-dev-i386 libelf-dev libglib2.0-dev \
+            libgmp3-dev libltdl-dev libmpc-dev libmpfr-dev libncurses-dev \
+            libreadline-dev libssl-dev libtool lrzsz mkisofs msmtp nano \
+            ninja-build p7zip p7zip-full patch pkgconf python3 python3-pip \
+            python3-ply python3-docutils python3-pyelftools python3-setuptools \
+            qemu-utils re2c rsync scons squashfs-tools subversion swig texinfo \
+            uglifyjs upx-ucl unzip vim wget xmlto xxd zlib1g-dev zstd
+
+      - name: Update and install feeds
+        run: |
+          ./scripts/feeds update -a
+          ./scripts/feeds install -a
+
+      - name: Generate .config for Raisecom MSG2200C-UP-4E
+        run: |
+          cat > .config << 'EOF'
+          CONFIG_TARGET_airoha=y
+          CONFIG_TARGET_airoha_en7523=y
+          CONFIG_TARGET_airoha_en7523_DEVICE_raisecom_msg2200c-up-4e=y
+          CONFIG_TARGET_ROOTFS_INITRAMFS=y
+          CONFIG_PACKAGE_luci=y
+          CONFIG_PACKAGE_luci-app-xpon=y
+          CONFIG_PACKAGE_xpon-agent=y
+          CONFIG_PACKAGE_i2c-tools=y
+          CONFIG_PACKAGE_kmod-usb3=y
+          EOF
+          make defconfig
+
+      - name: Download sources
+        run: make download -j8
+
+      - name: Compile firmware
+        run: |
+          make -j$(nproc) || make -j1 V=s
+
+      - name: Upload firmware artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: msg2200c-up-4e-firmware
+          path: bin/targets/airoha/en7523/*
+          if-no-files-found: error
