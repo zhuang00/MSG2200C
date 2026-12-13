@@ -35,6 +35,14 @@ jobs:
           ./scripts/feeds update -a
           ./scripts/feeds install -a
 
+      - name: Cache downloads
+        uses: actions/cache@v4
+        with:
+          path: dl
+          key: ${{ runner.os }}-openwrt-dl-${{ hashFiles('target/linux/airoha/**') }}
+          restore-keys: |
+            ${{ runner.os }}-openwrt-dl-
+
       - name: Generate .config for Raisecom MSG2200C-UP-4E
         run: |
           cat > .config << 'EOF'
@@ -47,6 +55,9 @@ jobs:
           CONFIG_PACKAGE_xpon-agent=y
           CONFIG_PACKAGE_i2c-tools=y
           CONFIG_PACKAGE_kmod-usb3=y
+          CONFIG_PACKAGE_libffi=y
+          # CONFIG_PACKAGE_python3 is not set
+          # CONFIG_PACKAGE_python3-ctypes is not set
           EOF
           make defconfig
 
